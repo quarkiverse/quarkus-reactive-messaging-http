@@ -13,10 +13,12 @@ import io.vertx.core.http.WebSocket;
 
 public class WebSocketClient {
 
-    private final Vertx vertx;
+    // keep a strong reference to the client: with Vert.x 5, a client that is no longer referenced
+    // gets closed, together with its connections, when it is garbage collected
+    private final io.vertx.core.http.WebSocketClient client;
 
     public WebSocketClient(Vertx vertx) {
-        this.vertx = vertx;
+        this.client = vertx.createWebSocketClient();
     }
 
     public WsConnection connect(URI uri) {
@@ -25,7 +27,7 @@ public class WebSocketClient {
 
     public WsConnection connect(URI uri, long timeout, TimeUnit unit) {
         CompletableFuture<WebSocket> webSocket = new CompletableFuture<>();
-        vertx.createWebSocketClient().connect(uri.getPort(), uri.getHost(),
+        client.connect(uri.getPort(), uri.getHost(),
                 uri.getPath() + (uri.getQuery() != null ? "?" + uri.getQuery() : "")).onComplete(ws -> {
                     if (ws.succeeded()) {
                         webSocket.complete(ws.result());

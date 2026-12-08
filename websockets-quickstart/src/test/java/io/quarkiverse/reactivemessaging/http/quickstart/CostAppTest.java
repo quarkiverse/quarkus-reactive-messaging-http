@@ -15,6 +15,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.WebSocket;
+import io.vertx.core.http.WebSocketClient;
 
 @QuarkusTest
 public class CostAppTest {
@@ -26,7 +27,10 @@ public class CostAppTest {
     public void testCostPassingThrough() {
         Vertx testVertx = Vertx.vertx();
 
-        testVertx.createWebSocketClient().connect(testUri.getPort(), testUri.getHost(), testUri.getPath())
+        // keep a reference to the client until the end of the test: with Vert.x 5, a client that is no longer
+        // referenced gets closed, together with its connections, when it is garbage collected
+        WebSocketClient client = testVertx.createWebSocketClient();
+        client.connect(testUri.getPort(), testUri.getHost(), testUri.getPath())
                 .onComplete(
                         result -> {
                             if (result.succeeded()) {
@@ -44,5 +48,7 @@ public class CostAppTest {
                     String resultAsString = get("/collected-costs").getBody().asString();
                     return Double.valueOf(resultAsString);
                 }, comparesEqualTo(31.3));
+
+        client.close();
     }
 }
